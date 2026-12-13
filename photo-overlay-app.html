@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Photo Overlay — EXIF</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Serif:ital@0;1&family=Montserrat:wght@100;300;900&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Montserrat:wght@100;300;900&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0e0e0f;
@@ -478,9 +477,9 @@
       <div class="section">
         <div class="section-label">Aspect Ratio</div>
         <div class="crop-toggle">
-          <button class="crop-btn active" onclick="setCropRatio('4:5',this)">4 : 5</button>
-          <button class="crop-btn" onclick="setCropRatio('1:1',this)">1 : 1</button>
-          <button class="crop-btn" onclick="setCropRatio('original',this)">Original</button>
+          <button class="crop-btn active" data-ratio="4:5" onclick="setCropRatio('4:5',this)">4 : 5</button>
+          <button class="crop-btn" data-ratio="1:1" onclick="setCropRatio('1:1',this)">1 : 1</button>
+          <button class="crop-btn" data-ratio="original" onclick="setCropRatio('original',this)">Original</button>
         </div>
         <div style="margin-top:10px;">
           <button class="btn btn-ghost btn-sm btn-full" id="recrop-btn" onclick="enterCropMode()" disabled>✂ Adjust Crop</button>
@@ -615,17 +614,17 @@
       </div>
       <div class="section">
         <div class="section-label">Show / Hide Lines</div>
-        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-copyright" checked onchange="saveSettings();renderOverlay()" style="accent-color:var(--accent);">© Copyright</label></div>
-        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-instagram" checked onchange="saveSettings();renderOverlay()" style="accent-color:var(--accent);">Instagram</label></div>
-        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-website" checked onchange="saveSettings();renderOverlay()" style="accent-color:var(--accent);">Website</label></div>
-        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-datetime" checked onchange="saveSettings();renderOverlay()" style="accent-color:var(--accent);">Date / Time</label></div>
+        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-copyright" checked onchange="updateSlider('showCopyright',{value:this.checked?1:0},'')" style="accent-color:var(--accent);">© Copyright</label></div>
+        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-instagram" checked onchange="updateSlider('showInstagram',{value:this.checked?1:0},'')" style="accent-color:var(--accent);">Instagram</label></div>
+        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-website" checked onchange="updateSlider('showWebsite',{value:this.checked?1:0},'')" style="accent-color:var(--accent);">Website</label></div>
+        <div class="field-row"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text2);"><input type="checkbox" id="show-datetime" checked onchange="updateSlider('showDatetime',{value:this.checked?1:0},'')" style="accent-color:var(--accent);">Date / Time</label></div>
       </div>
       <div class="section">
         <div class="section-label">Divider</div>
         <div class="slider-row">
           <span class="slider-label">Opacity</span>
-          <input type="range" id="divider-opacity" min="0" max="100" value="30" oninput="renderOverlay();document.getElementById('div-op-val').textContent=this.value+'%'">
-          <span class="slider-val" id="div-op-val">30%</span>
+          <input type="range" id="divider-opacity" min="0" max="100" value="30" oninput="updateSlider('dividerOpacity',this,'%')">
+          <span class="slider-val" id="dividerOpacity-val">30%</span>
         </div>
       </div>
     </div>
@@ -894,7 +893,7 @@
       </div>
     </div><!-- /pane-layout -->
 
-    <!-- GRID PANE (M0 mock) -->
+    <!-- GRID PANE -->
     <div class="mode-pane" id="pane-grid">
       <div class="sidebar-tabs">
         <button class="tab-btn active" data-tab="g-layout" onclick="switchTab('g-layout',this)">Layout</button>
@@ -908,9 +907,24 @@
         </div>
         <div class="section" id="grid-variant-section" style="display:none;">
           <div class="section-label">Arrangement</div>
-          <div class="crop-toggle">
-            <button class="crop-btn active" id="grid-var-h" onclick="setGridVariant(0)">Horizontal</button>
-            <button class="crop-btn" id="grid-var-v" onclick="setGridVariant(1)">Vertical</button>
+          <div class="crop-toggle" id="grid-variant-row"></div>
+          <div id="grid-mixed-controls" style="display:none;margin-top:14px;">
+            <div class="field-label">Big images</div>
+            <div class="crop-toggle" id="grid-mixed-bigs"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <div style="flex:2;">
+                <div class="field-label">Big shape</div>
+                <div class="crop-toggle">
+                  <button class="crop-btn" id="grid-mixed-tall" onclick="setGridMixed('shape','tall')">Tall</button>
+                  <button class="crop-btn" id="grid-mixed-wide" onclick="setGridMixed('shape','wide')">Wide</button>
+                </div>
+              </div>
+              <div style="flex:1;">
+                <div class="field-label">Side</div>
+                <button class="crop-btn" id="grid-mixed-flip" style="width:100%;" onclick="setGridMixed('flip',!G.mixed.flip)" title="Mirror the layout">⇄ Flip</button>
+              </div>
+            </div>
+            <div class="drop-text" style="text-align:left;font-size:12px;margin-top:10px;">Drag a photo onto a big cell with its ⠿ grip to make it one of the big images.</div>
           </div>
         </div>
         <div class="section">
@@ -1121,7 +1135,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://unpkg.com/exifr@7.1.3/dist/full.umd.cjs"></script>
+<script src="https://unpkg.com/exifr@7.1.3/dist/full.umd.cjs" integrity="sha384-KrOocIA+lZcNUz2MDavnT/FuX+CbTREJihUi0bp8QUSwhE2AkGTNpv2b7yMbBkx5" crossorigin="anonymous"></script>
 
 <script>
 
@@ -1143,15 +1157,21 @@ const ICON_URIS = {
 
 const ICONS = {};
 const ICON_KEYS = Object.keys(ICON_URIS);
-let iconsLoaded = 0;
 
+// Loads once; every caller's callback runs when the set has settled (a failed
+// icon just stays undrawn). A per-call counter used to stop firing after the
+// first Apply Crop, leaving the preview stale on every later crop.
+let ICONS_READY = null;
 function preloadIcons(cb) {
-  ICON_KEYS.forEach(key => {
-    const img = new Image();
-    img.onload = () => { ICONS[key] = img; iconsLoaded++; if (iconsLoaded === ICON_KEYS.length) cb(); };
-    img.onerror = () => { iconsLoaded++; if (iconsLoaded === ICON_KEYS.length) cb(); };
-    img.src = ICON_URIS[key];
-  });
+  if (!ICONS_READY) {
+    ICONS_READY = Promise.all(ICON_KEYS.map(key => new Promise(res => {
+      const img = new Image();
+      img.onload = () => { ICONS[key] = img; res(); };
+      img.onerror = () => res();
+      img.src = ICON_URIS[key];
+    })));
+  }
+  ICONS_READY.then(cb);
 }
 
 function drawIcon(ctx, key, x, y, size, alpha) {
@@ -1184,6 +1204,7 @@ const S = {
   marginPct: 6, textWidthPct: 55, vOffsetPct: 0, hOffsetPct: 0,
   fontScale: 150, lineHeight: 145,
   shadowEnabled: 0, shadowBlur: 12, shadowOpacity: 70, shadowX: 0, shadowY: 2,
+  showCopyright: 1, showInstagram: 1, showWebsite: 1, showDatetime: 1, dividerOpacity: 30,
   exif: {}, lightingNotes: '',
   presets: [],
   profile: { name:'', instagram:'', website:'' },
@@ -1221,12 +1242,12 @@ document.addEventListener('DOMContentLoaded', () => {
   setupDropZone();
   document.getElementById('lighting-notes').addEventListener('input', () => {
     S.lightingNotes = document.getElementById('lighting-notes').value;
-    renderOverlay();
+    scheduleOverlay();
   });
   window.addEventListener('keydown', e => {
-    if ((e.key==='r'||e.key==='R') && cropStageActive()) {
-      resetCropTransform(); drawCropViewport();
-    }
+    if ((e.key !== 'r' && e.key !== 'R') || !cropStageActive()) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+    resetCropTransform(); drawCropViewport();
   });
   window.addEventListener('resize', () => {
     if (cropStageActive()) {
@@ -1248,6 +1269,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (savedMode === 'layout' || savedMode === 'grid') switchMode(savedMode);
 });
 
+// True while focus is in a field, so single-key shortcuts don't fire mid-typing.
+function isTypingTarget(t) {
+  const tag = ((t && t.tagName) || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || tag === 'select' || !!(t && t.isContentEditable);
+}
+
 // Keys that map directly from saved settings → state → slider/input element id
 const SLIDER_KEYS = [
   { key:'blur',          id:'blur-slider',        unit:'px', valId:'blur-val'          },
@@ -1262,7 +1289,7 @@ const SLIDER_KEYS = [
   { key:'shadowOpacity', id:'shadow-opacity',      unit:'%',  valId:'shadowOpacity-val' },
   { key:'shadowX',       id:'shadow-x',            unit:'px', valId:'shadowX-val'       },
   { key:'shadowY',       id:'shadow-y',            unit:'px', valId:'shadowY-val'       },
-  { key:'dividerOpacity',id:'divider-opacity',     unit:'%',  valId:'div-op-val'        },
+  { key:'dividerOpacity',id:'divider-opacity',     unit:'%',  valId:'dividerOpacity-val'},
 ];
 
 const CHECKBOX_KEYS = [
@@ -1372,11 +1399,11 @@ function saveSettings() {
     shadowOpacity: S.shadowOpacity,
     shadowX:       S.shadowX,
     shadowY:       S.shadowY,
-    showCopyright: document.getElementById('show-copyright').checked,
-    showInstagram: document.getElementById('show-instagram').checked,
-    showWebsite:   document.getElementById('show-website').checked,
-    showDatetime:  document.getElementById('show-datetime').checked,
-    dividerOpacity: parseInt(document.getElementById('divider-opacity').value),
+    showCopyright: !!S.showCopyright,
+    showInstagram: !!S.showInstagram,
+    showWebsite:   !!S.showWebsite,
+    showDatetime:  !!S.showDatetime,
+    dividerOpacity: S.dividerOpacity,
   };
   localStorage.setItem('framedata-settings', JSON.stringify(settings));
   localStorage.setItem('framedata-presets', JSON.stringify(S.presets));
@@ -1400,12 +1427,8 @@ function loadFromStorage() {
     // Crop ratio
     if (saved.cropRatio) {
       S.cropRatio = saved.cropRatio;
-      document.querySelectorAll('#tab-image .crop-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.ratio === S.cropRatio ||
-          (S.cropRatio === '4:5' && b.textContent.includes('4')) ||
-          (S.cropRatio === '1:1' && b.textContent.includes('1 : 1')) ||
-          (S.cropRatio === 'original' && b.textContent.includes('Original')));
-      });
+      document.querySelectorAll('#tab-image .crop-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.ratio === S.cropRatio));
     }
 
     // Sliders
@@ -1444,14 +1467,25 @@ function loadFromStorage() {
 let MODE = 'exif';
 let currentStage = 'empty';
 const stageByMode = { exif: 'empty', layout: 'empty', grid: 'grid' };
+// A crop left open in one mode belongs to that mode; without this the shared
+// crop stage kept the last-opened context, so returning to EXIF could show
+// (and apply) a grid cell's crop.
+const cropByMode = {};
 
 window.switchMode = mode => {
   if (mode === MODE) return;
   stageByMode[MODE] = currentStage;
+  cropByMode[MODE] = currentStage === 'crop' ? CROPX : null;
   MODE = mode;
   document.body.dataset.mode = mode;
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-  showStage(stageByMode[mode]);
+  if (stageByMode[mode] === 'crop' && cropByMode[mode]) {
+    CROPX = cropByMode[mode];
+    showStage('crop');
+    sizeCropCanvas(); clampOffset(); drawCropViewport();
+  } else {
+    showStage(stageByMode[mode] === 'crop' ? (mode === 'grid' ? 'grid' : 'empty') : stageByMode[mode]);
+  }
   try { localStorage.setItem('framedata-mode', mode); } catch {}
   if (mode === 'layout') {
     primeLayoutFonts();
@@ -1539,10 +1573,16 @@ function routeImageFiles(files) {
   else loadImage(files[0]);
 }
 
+// Decoded bitmaps hold full-resolution pixels outside the JS heap until
+// closed; a blank-canvas source is a <canvas> and has no close().
+function releaseBitmap(b) { if (b && typeof b.close === 'function') b.close(); }
+
 async function loadImage(file) {
-  S.imageFile = file;
   try {
-    S.imageBitmap = await createImageBitmap(file);
+    const bmp = await createImageBitmap(file);
+    releaseBitmap(S.imageBitmap);
+    S.imageFile = file;
+    S.imageBitmap = bmp;
     S.cropApplied = false;
 
     // Parse EXIF using exifr UMD (window.exifr)
@@ -1578,9 +1618,8 @@ window.setCropRatio = (ratio, btn) => {
   btn.classList.add('active');
   saveSettings();
   if (!S.imageBitmap) return;
-  if (CROPX && CROPX.crop === S.crop && currentStage === 'crop') {
-    CROPX.aspect = ratio;
-    sizeCropCanvas(); resetCropTransform(); drawCropViewport();
+  if (cropOpenFor(S.crop)) {
+    retargetCrop(ratio, null, true);
   } else {
     resetCropState({ bitmap: S.imageBitmap, aspect: ratio, crop: S.crop });
   }
@@ -1608,12 +1647,26 @@ let CROPX = null;
 
 function openCrop(ctxObj) {
   CROPX = ctxObj;
+  // Pan/zoom mutate the caller's crop live, so Cancel needs this to undo them
+  ctxObj.before = Object.assign({}, ctxObj.crop);
   showStage('crop');
   sizeCropCanvas();
   // Only reset transform when entering fresh (not when re-entering after apply)
   if (!ctxObj.applied) resetCropTransform();
   drawCropViewport();
 }
+
+// The open crop's target changed shape (ratio / matte / blank regenerate).
+// Re-fit the stage; the old transform no longer fits, so Cancel keeps this one.
+function retargetCrop(aspect, bitmap, reset) {
+  CROPX.aspect = aspect;
+  if (bitmap) CROPX.bitmap = bitmap;
+  CROPX.before = null;
+  sizeCropCanvas();
+  if (reset) resetCropTransform(); else clampOffset();
+  drawCropViewport();
+}
+function cropOpenFor(crop) { return !!CROPX && CROPX.crop === crop && currentStage === 'crop'; }
 
 function cropStageActive() {
   return !!CROPX && document.getElementById('crop-stage').classList.contains('active');
@@ -1837,12 +1890,26 @@ window.applyCrop = () => {
 };
 
 window.cancelCrop = () => {
-  if (CROPX) CROPX.onCancel();
+  if (!CROPX) return;
+  if (CROPX.before) Object.assign(CROPX.crop, CROPX.before);
+  CROPX.onCancel();
 };
 
 // ══════════════════════════════════════════
 // OVERLAY RENDER (full resolution)
 // ══════════════════════════════════════════
+// Slider drags fire far faster than a full-resolution blur can repaint;
+// coalesce them to one render per frame. Export flushes a pending one.
+let _overlayRaf = 0;
+function scheduleOverlay() {
+  if (_overlayRaf) return;
+  _overlayRaf = requestAnimationFrame(() => { _overlayRaf = 0; renderOverlay(); });
+}
+function flushOverlay() {
+  if (!_overlayRaf) return;
+  cancelAnimationFrame(_overlayRaf); _overlayRaf = 0; renderOverlay();
+}
+
 function renderOverlay() {
   if (!S.imageBitmap || !S.cropApplied) return;
   const { outW, outH, scale, offsetX, offsetY } = S.crop;
@@ -1865,18 +1932,15 @@ function renderOverlay() {
   // Text
   const lh  = S.lineHeight / 100;
   const bu  = outW * 0.028 * (S.fontScale/100);
-  const BIG = bu * 1.9, MED = bu * 1.05, SM = bu * 0.88, TI = bu * 0.78;
+  const BIG = bu * 1.9, MED = bu * 1.05, SM = bu * 0.88;
   const mx  = outW * (S.marginPct/100) + outW * (S.hOffsetPct/100); // left margin + H offset
   const rmx = outW * (S.marginPct/100);           // right margin (symmetric)
   const availW = outW - mx - rmx;                 // usable width between margins
   const mxW = availW * (S.textWidthPct/100);      // text block width within available space
 
   const exif = S.exif, prof = S.profile;
-  const showC  = document.getElementById('show-copyright').checked;
-  const showI  = document.getElementById('show-instagram').checked;
-  const showW  = document.getElementById('show-website').checked;
-  const showDT = document.getElementById('show-datetime').checked;
-  const divOp  = parseInt(document.getElementById('divider-opacity').value)/100;
+  const showC = S.showCopyright, showI = S.showInstagram, showW = S.showWebsite, showDT = S.showDatetime;
+  const divOp = S.dividerOpacity / 100;
 
   // Apply text shadow if enabled
   if (S.shadowEnabled) {
@@ -1889,8 +1953,6 @@ function renderOverlay() {
     ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
   }
 
-  // Material Symbols codepoints for meta block (copyright, instagram, website)
-  const ICON_FONT = `'Material Symbols Outlined'`;
   const stats = [
     { icon:'aperture', label: exif.aperture },
     { icon:'shutter',  label: exif.shutter  },
@@ -1985,7 +2047,7 @@ window.updateSlider = (key, el, unit) => {
     panel.style.pointerEvents = S.shadowEnabled ? 'all' : 'none';
   }
   saveSettings();
-  renderOverlay();
+  scheduleOverlay();
 };
 
 // ══════════════════════════════════════════
@@ -1993,14 +2055,12 @@ window.updateSlider = (key, el, unit) => {
 // ══════════════════════════════════════════
 function processExif(exif) {
   if (!exif) { clearExif(); return; }
-  const fS = v => !v ? '—' : v<1 ? `1/${Math.round(1/v)}s` : `${v}s`;
-  const fA = v => v ? `f ${v.toFixed(1)}` : '—';
   const fI = v => v ? `ISO ${v}` : '—';
   const fF = v => v ? `${Math.round(v)}mm` : '—';
   const fD = v => { if (!v) return '—'; try { return new Date(v).toLocaleString('en-US',{hour:'numeric',minute:'2-digit',hour12:true,day:'numeric',month:'long',year:'numeric'}); } catch { return String(v); } };
   S.exif = {
-    aperture: fA(exif.FNumber||exif.ApertureValue),
-    shutter:  fS(exif.ExposureTime),
+    aperture: formatAperture(exif.FNumber, exif.ApertureValue),
+    shutter:  formatShutter(exif.ExposureTime),
     iso:      fI(exif.ISO||exif.ISOSpeedRatings),
     focal:    fF(exif.FocalLength),
     camera:   [exif.Make,exif.Model].filter(Boolean).join(' ')||'—',
@@ -2015,6 +2075,18 @@ function processExif(exif) {
   document.getElementById('ex-lens').textContent     = S.exif.lens;
   document.getElementById('ex-date').textContent     = S.exif.datetime;
 }
+// Fast speeds read as fractions; from 0.3s up cameras show decimal seconds
+// (0.8s, 1.3s) — rounding those to 1/N gave nonsense like "1/1s".
+function formatShutter(v) {
+  if (!v || !isFinite(v)) return '—';
+  if (v < 0.3) return `1/${Math.round(1 / v)}s`;
+  return `${+v.toFixed(1)}s`;
+}
+// ApertureValue is APEX (AV = 2·log2 N), not an f-number; exifr passes it raw.
+function formatAperture(fNumber, apex) {
+  const n = fNumber || (apex ? Math.pow(2, apex / 2) : 0);
+  return n ? `f ${n.toFixed(1)}` : '—';
+}
 function clearExif() {
   S.exif = {};
   ['aperture','shutter','iso','focal','camera','lens','date'].forEach(k => { const el=document.getElementById('ex-'+k); if(el) el.textContent='—'; });
@@ -2026,7 +2098,7 @@ function clearExif() {
 window.saveProfile = () => {
   S.profile = { name: document.getElementById('prof-name').value, instagram: document.getElementById('prof-instagram').value, website: document.getElementById('prof-website').value };
   saveSettings();
-  renderOverlay();
+  scheduleOverlay();
 };
 
 // ══════════════════════════════════════════
@@ -2042,9 +2114,9 @@ window.saveLightingPreset = () => {
 function renderPresets() {
   const list = document.getElementById('preset-list');
   if (!S.presets.length) { list.innerHTML='<div class="preset-empty">No presets saved yet</div>'; return; }
-  list.innerHTML = S.presets.map((p,i) => `<div class="preset-item"><span class="preset-name" title="${p.text}">${p.name}</span><button class="preset-use" onclick="usePreset(${i})">Use</button><button class="preset-del" onclick="deletePreset(${i})">×</button></div>`).join('');
+  list.innerHTML = S.presets.map((p,i) => `<div class="preset-item"><span class="preset-name" title="${escapeHtml(p.text)}">${escapeHtml(p.name)}</span><button class="preset-use" onclick="usePreset(${i})">Use</button><button class="preset-del" onclick="deletePreset(${i})">×</button></div>`).join('');
 }
-window.usePreset = i => { document.getElementById('lighting-notes').value=S.presets[i].text; S.lightingNotes=S.presets[i].text; renderOverlay(); };
+window.usePreset = i => { document.getElementById('lighting-notes').value=S.presets[i].text; S.lightingNotes=S.presets[i].text; scheduleOverlay(); };
 window.deletePreset = i => { S.presets.splice(i,1); saveSettings(); renderPresets(); };
 
 // ══════════════════════════════════════════
@@ -2070,15 +2142,18 @@ async function saveCanvas(canvas, format, filenameBase) {
       return;
     } catch (e) { if (e.name === 'AbortError') return; }
   }
-  const url = canvas.toDataURL(mime, quality);
+  const blob = await new Promise(res => canvas.toBlob(res, mime, quality));
+  if (!blob) { toast('Export failed — image too large to encode', 'error'); return; }
   const a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast(`Downloaded as ${format.toUpperCase()}`, 'success');
 }
 
 window.exportImage = async (format) => {
   if (MODE === 'layout') { exportLayoutImage(format); return; }
   if (MODE === 'grid')   { exportGridImage(format); return; }
+  flushOverlay();
   const canvas = document.getElementById('preview');
   if (!canvas.width) { toast('No image to export', 'error'); return; }
   const base = S.imageFile ? S.imageFile.name.replace(/\.[^.]+$/, '') : 'export';
@@ -2093,11 +2168,11 @@ window.exportSettings = async (format) => {
     typography: { fontScale: S.fontScale, lineHeight: S.lineHeight },
     shadow: { enabled: !!S.shadowEnabled, blur: S.shadowBlur, opacity: S.shadowOpacity, offsetX: S.shadowX, offsetY: S.shadowY },
     display: {
-      showCopyright: document.getElementById('show-copyright').checked,
-      showInstagram: document.getElementById('show-instagram').checked,
-      showWebsite:   document.getElementById('show-website').checked,
-      showDatetime:  document.getElementById('show-datetime').checked,
-      dividerOpacity: parseInt(document.getElementById('divider-opacity').value),
+      showCopyright: !!S.showCopyright,
+      showInstagram: !!S.showInstagram,
+      showWebsite:   !!S.showWebsite,
+      showDatetime:  !!S.showDatetime,
+      dividerOpacity: S.dividerOpacity,
     },
     presets: S.presets,
   };
@@ -2289,9 +2364,12 @@ function buildFontOptionsHtml() {
   return html;
 }
 function populateFontSelect() {
-  document.getElementById('lp-family').innerHTML = buildFontOptionsHtml();
+  const html = buildFontOptionsHtml();
+  document.getElementById('lp-family').innerHTML = html;
   const fb = document.getElementById('font-browser');
-  if (fb) fb.innerHTML = buildFontOptionsHtml();
+  if (fb) fb.innerHTML = html;
+  const cap = document.getElementById('grid-cap-family');
+  if (cap) { cap.innerHTML = html; if (typeof G !== 'undefined') cap.value = G.caption.family; }
 }
 
 // Always-visible font browser: applies to the selected text block
@@ -2384,13 +2462,13 @@ window.addCustomFont = async () => {
   }
   if (!spec) { toast(`Couldn't find "${family}" on Google Fonts`, 'error'); return; }
   L.customFonts.push(spec);
-  FONT_CSS_PROMISES[family] = Promise.resolve(true);   // css already injected this session
+  FONT_CSS_PROMISES[spec.f] = Promise.resolve(true);   // css already injected this session
   saveLayoutSettings();
   populateFontSelect();
   renderCustomFontList();
   updatePropsPanel();
   inp.value = '';
-  toast(`${family} added (weights: ${spec.w.join(', ')})`, 'success');
+  toast(`${spec.f} added (weights: ${spec.w.join(', ')})`, 'success');
 };
 
 window.deleteCustomFont = i => {
@@ -2472,9 +2550,11 @@ function textSpec(b, outW) {
 // ══════════════════════════════════════════
 async function loadLayoutImage(file) {
   try {
+    const bmp = await createImageBitmap(file);
+    releaseBitmap(L.imageBitmap);
     L.imageFile = file;
     L.isBlank = false;
-    L.imageBitmap = await createImageBitmap(file);
+    L.imageBitmap = bmp;
     L.frame = null;
     L.cropApplied = false;
     document.getElementById('lay-recrop-btn').disabled = false;
@@ -2545,18 +2625,16 @@ window.setLayoutCropRatio = (ratio, btn) => {
   saveLayoutSettings();
   if (L.isBlank) {   // regenerate the canvas at the new ratio instead of cropping it
     makeBlankSource();
-    if (CROPX && CROPX.crop === L.crop && currentStage === 'crop') {
-      CROPX.aspect = photoAspect(); CROPX.bitmap = L.imageBitmap;
-      sizeCropCanvas(); resetCropTransform(); drawCropViewport();
+    if (cropOpenFor(L.crop)) {
+      retargetCrop(photoAspect(), L.imageBitmap, true);
     } else {
       renderLayoutAll();
     }
     return;
   }
   if (!L.imageBitmap) return;
-  if (CROPX && CROPX.crop === L.crop && currentStage === 'crop') {
-    CROPX.aspect = photoAspect();
-    sizeCropCanvas(); resetCropTransform(); drawCropViewport();
+  if (cropOpenFor(L.crop)) {
+    retargetCrop(photoAspect(), null, true);
   } else {
     resetCropState({ bitmap: L.imageBitmap, aspect: photoAspect(), crop: L.crop });
     if (L.cropApplied) renderLayoutAll();
@@ -2570,7 +2648,7 @@ window.updateLayoutSlider = (key, el, unit, valId) => {
   if (L.cropApplied) drawLayoutBg();
 };
 
-// Shared background compositor (also the future grid-cell path)
+// Cropped photo + blur + darken into a destination of destW × destH
 function drawCroppedBackground(ctx, bitmap, crop, blurPx, darken, destW, destH) {
   const { outW, outH, scale, offsetX, offsetY } = crop;
   const srcX = offsetX / scale, srcY = offsetY / scale;
@@ -2625,35 +2703,45 @@ function photoAspect() {
   return { w: g.innerWU, h: g.innerHU };
 }
 
-// Recompute canvas + photo box, writing the canvas-exact photo dims back into
-// L.crop so the preview and the export can never drift apart. Cached on
+// Recompute canvas + photo box. L.crop keeps the photo box at SOURCE
+// resolution — the same numbers the crop stage works in — so the region you
+// framed is the region drawn. Only the frame is shrunk to CANVAS_MAX_PX; the
+// photo is then drawn into that smaller box. (Shrinking L.crop instead kept
+// its scale and silently tightened the crop on very large files.) Cached on
 // L.frame; renderers read it through layoutFrame().
 function refreshLayoutFrame() {
   if (!L.imageBitmap) { L.frame = null; return null; }
   const g = borderReserve();
   const d = getOutputDims(L.imageBitmap, photoAspect());
-  let canvasW = g.innerWU > 0 ? Math.round(d.outW / g.innerWU) : d.outW;
-  let canvasH = Math.round(canvasW / g.R);
-  const over = Math.max(canvasW, canvasH) / CANVAS_MAX_PX;
-  if (over > 1) { canvasW = Math.round(canvasW / over); canvasH = Math.round(canvasH / over); }
   const bd = L.border || {}, out = bd.outside || {};
-  const u = canvasW / 100;
-  const l = Math.round((bd.left || 0) * u),  r = Math.round((bd.right || 0) * u);
-  const t = Math.round((bd.top || 0) * u), btm = Math.round((bd.bottom || 0) * u);
   const oL = !!out.left, oR = !!out.right, oT = !!out.top, oB = !!out.bottom;
-  L.crop.outW = Math.max(1, canvasW - (oL ? l : 0) - (oR ? r : 0));
-  L.crop.outH = Math.max(1, canvasH - (oT ? t : 0) - (oB ? btm : 0));
+  const geom = canvasW => {
+    const canvasH = Math.round(canvasW / g.R);
+    const u = canvasW / 100;
+    const l = Math.round((bd.left || 0) * u),  r = Math.round((bd.right || 0) * u);
+    const t = Math.round((bd.top || 0) * u), btm = Math.round((bd.bottom || 0) * u);
+    return {
+      canvasW, canvasH, l, r, t, btm,
+      photoW: Math.max(1, canvasW - (oL ? l : 0) - (oR ? r : 0)),
+      photoH: Math.max(1, canvasH - (oT ? t : 0) - (oB ? btm : 0)),
+    };
+  };
+  const full = geom(g.innerWU > 0 ? Math.round(d.outW / g.innerWU) : d.outW);
+  L.crop.outW = full.photoW;
+  L.crop.outH = full.photoH;
   // The rounding above can ask for a hair more source than exists — raise the
   // scale floor rather than let drawImage sample past the bitmap edge.
   const minScale = Math.max(L.crop.outW / L.imageBitmap.width, L.crop.outH / L.imageBitmap.height);
   if (L.crop.scale < minScale) L.crop.scale = minScale;
   clampOffsetFor({ bitmap: L.imageBitmap, crop: L.crop });
+  const over = Math.max(full.canvasW, full.canvasH) / CANVAS_MAX_PX;
+  const fr = over > 1 ? geom(Math.floor(full.canvasW / over)) : full;
   L.frame = {
-    canvasW, canvasH,
-    photoX: oL ? l : 0, photoY: oT ? t : 0,
-    photoW: L.crop.outW, photoH: L.crop.outH,
-    t, r, btm, l, oT, oR, oB, oL,
-    color: bd.color || '#ffffff', any: t + r + btm + l > 0,
+    canvasW: fr.canvasW, canvasH: fr.canvasH,
+    photoX: oL ? fr.l : 0, photoY: oT ? fr.t : 0,
+    photoW: fr.photoW, photoH: fr.photoH,
+    t: fr.t, r: fr.r, btm: fr.btm, l: fr.l, oT, oR, oB, oL,
+    color: bd.color || '#ffffff', any: fr.t + fr.r + fr.btm + fr.l > 0,
   };
   return L.frame;
 }
@@ -2668,9 +2756,8 @@ function layoutFrame() { return L.frame || refreshLayoutFrame() || {
 // into whichever surface is live (crop stage or layout stage).
 function applyFrameChange() {
   refreshLayoutFrame();
-  if (CROPX && CROPX.crop === L.crop && currentStage === 'crop') {
-    CROPX.aspect = photoAspect();
-    sizeCropCanvas(); drawCropViewport();
+  if (cropOpenFor(L.crop)) {
+    retargetCrop(photoAspect(), null, false);
   } else if (L.cropApplied) {
     renderLayoutAll();
   }
@@ -3461,6 +3548,9 @@ function buildTextLines(wrap, b, m, sizePx) {
 
 function renderLayoutBlocks() {
   const ed = document.getElementById('layout-editor');
+  // Rebuilding mid-edit would destroy the open textarea without a blur, and
+  // EDITING would stay set; the commit re-renders anyway.
+  if (EDITING) { renderLayoutBlockList(); return; }
   ed.innerHTML = '';
   if (!L.cropApplied) { renderLayoutBlockList(); return; }
   const outW = blockSpace().W;
@@ -3963,7 +4053,6 @@ async function exportLayoutImage(format) {
   c.width = outW; c.height = outH;
   const ctx = c.getContext('2d');
   paintLayoutFrame(ctx, f, drawImageBgCanvas(f.photoW, f.photoH, L.blur), 1);
-  ctx.save();
   for (const b of L.blocks) {
     ctx.save();
     ctx.globalAlpha = (b.opacity ?? 100) / 100;
@@ -4017,7 +4106,6 @@ async function exportLayoutImage(format) {
     }
     ctx.restore();
   }
-  ctx.restore();   // undo photo-area translate
   const base = L.imageFile ? L.imageFile.name.replace(/\.[^.]+$/, '') : 'layout';
   await saveCanvas(c, format, `${base}_layout`);
 }
@@ -4046,7 +4134,13 @@ function saveLayoutSettings() {
         saveLayoutSettings._warned = true;
         toast(`${skipped} large logo${skipped > 1 ? 's' : ''} not persisted (size cap)`, 'error');
       }
-    } catch (e) { console.warn('layout save failed:', e); }
+    } catch (e) {
+      console.warn('layout save failed:', e);
+      if (!saveLayoutSettings._failWarned) {
+        saveLayoutSettings._failWarned = true;
+        toast('Layout not saved — browser storage is full. Remove saved images or templates.', 'error');
+      }
+    }
   }, 300);
 }
 
@@ -4121,9 +4215,7 @@ function initLayoutMode() {
     e.target.value = '';       // re-importing the same file must re-fire change
   });
   window.addEventListener('keydown', e => {
-    if (MODE !== 'layout' || EDITING) return;
-    const tag = (e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (MODE !== 'layout' || EDITING || isTypingTarget(e.target)) return;
     if ((e.key === 'Delete' || e.key === 'Backspace') && L.selectedIds.length) { e.preventDefault(); blockOp('del'); }
     else if (e.key === 'Escape' && L.selectedIds.length) { setSelection([]); renderLayoutBlocks(); updatePropsPanel(); }
   });
@@ -4176,6 +4268,8 @@ const G = {
   cells: [],       // sparse, index-aligned: { file, bitmap, crop, cropApplied, caption } — not persisted
   selCell: null,   // Cells-tab selection for per-cell caption editing
   caption: { enabled: false, text: '', family: 'Helvetica Neue', sizePct: 2.2, align: 'center', heightPct: 10 },
+  // Mixed arrangement: how many cells take two spots, their shape, and side
+  mixed: { bigs: 1, shape: 'tall', flip: false },
 };
 
 // Per-cell caption: anchored to a corner / edge-center / center of its cell,
@@ -4188,7 +4282,84 @@ S.grid = G;
 const GV = { W: 0, H: 0, capH: 0 };   // display metrics
 
 function gridSpec() { return GRID_SPECS[G.count][G.variant] || GRID_SPECS[G.count][0]; }
-function cellCount() { return gridSpec().reduce((a, b) => a + b, 0); }
+function cellCount() {
+  const mx = activeMixed();
+  return mx ? mx.cells.length : gridSpec().reduce((a, b) => a + b, 0);
+}
+
+// ── Mixed arrangement ──────────────────────────────────────────────────────
+// A C×R lattice (each side ≤ GRID_MAX_SIDE) where k "big" cells span two
+// spots. Tall bigs span two rows: rows pair into bands, a big fills a whole
+// column of its band and small cells stack two per column. That always tiles
+// when n + k = C·R with R even and n − k even. Bigs spread evenly over the
+// bands, bands alternate sides, flip mirrors; wide is the same transposed.
+// Among lattices that fit, the one with the squarest small cells on this
+// canvas (hf = height / width) wins. Returns null when n/k can't tile.
+const GRID_MIXED = 2;          // G.variant value for Mixed
+const GRID_MAX_SIDE = 4;
+function mixedLayout(n, k, shape, flip, hf) {
+  if (!(k >= 1 && k < n && (n - k) % 2 === 0)) return null;
+  const wide = shape === 'wide';
+  const hfT = wide ? 1 / hf : hf;              // solve tall in the transposed frame
+  let best = null;
+  for (let R = 2; R <= GRID_MAX_SIDE; R += 2) {
+    if ((n + k) % R) continue;
+    const C = (n + k) / R;
+    if (C > GRID_MAX_SIDE || k > C * (R / 2)) continue;
+    const score = Math.abs(Math.log(R / (C * hfT)));   // 0 = square small cells
+    if (!best || score < best.score - 1e-9) best = { C, R, score };
+  }
+  if (!best) return null;
+  const { C, R } = best, bands = R / 2;
+  let cells = [], left = k;
+  for (let b = 0; b < bands; b++) {
+    const kb = Math.ceil(left / (bands - b));
+    left -= kb;
+    const fromRight = (b % 2 === 1) !== !!flip;
+    for (let c = 0; c < C; c++) {
+      const col = fromRight ? C - 1 - c : c;
+      if (c < kb) cells.push({ col, row: 2 * b, cs: 1, rs: 2, big: true });
+      else cells.push({ col, row: 2 * b, cs: 1, rs: 1 }, { col, row: 2 * b + 1, cs: 1, rs: 1 });
+    }
+  }
+  let cols = C, rows = R;
+  if (wide) {
+    cells = cells.map(c => ({ col: c.row, row: c.col, cs: c.rs, rs: c.cs, big: c.big }));
+    cols = R; rows = C;
+  }
+  cells.sort((a, b) => a.row - b.row || a.col - b.col);   // reading order
+  return { C: cols, R: rows, cells };
+}
+
+// Big-image counts that tile for n images (shape-independent by symmetry).
+function mixedBigOptions(n) {
+  const out = [];
+  for (let k = 1; k < n; k++) if (mixedLayout(n, k, 'tall', false, 1)) out.push(k);
+  return out;
+}
+
+function activeMixed() {
+  if (G.variant !== GRID_MIXED) return null;
+  return mixedLayout(G.count, G.mixed.bigs, G.mixed.shape, G.mixed.flip, ratioHF());
+}
+
+// Arrangement buttons offered for a count.
+function gridVariants(n) {
+  const list = GRID_SPECS[n].length > 1
+    ? [{ v: 0, label: 'Horizontal' }, { v: 1, label: 'Vertical' }]
+    : [{ v: 0, label: 'Standard' }];
+  if (mixedBigOptions(n).length) list.push({ v: GRID_MIXED, label: 'Mixed' });
+  return list;
+}
+
+// Pull variant / bigs back to something valid for the current count.
+function normalizeGridVariant() {
+  if (!gridVariants(G.count).some(o => o.v === G.variant)) G.variant = 0;
+  if (G.variant === GRID_MIXED) {
+    const opts = mixedBigOptions(G.count);
+    if (!opts.includes(G.mixed.bigs)) G.mixed.bigs = opts[0];
+  }
+}
 
 // Cell rects for a grid of width W: equal-height rows, equal-width cells per
 // row, one gutter width between cells and as the outer frame.
@@ -4196,6 +4367,17 @@ function gridGeometry(W) {
   const spec = gridSpec();
   const H = W * ratioHF();
   const g = G.gutterPct / 100 * W;
+  const mx = activeMixed();
+  if (mx) {
+    // Spanning cells absorb the gutters they cover, so edges stay aligned
+    const u = (W - (mx.C + 1) * g) / mx.C, v = (H - (mx.R + 1) * g) / mx.R;
+    const rects = mx.cells.map((c, i) => ({
+      i, big: !!c.big,
+      x: g + c.col * (u + g), y: g + c.row * (v + g),
+      w: c.cs * u + (c.cs - 1) * g, h: c.rs * v + (c.rs - 1) * g,
+    }));
+    return { rects, H, g };
+  }
   const R = spec.length;
   const cellH = (H - (R + 1) * g) / R;
   const rects = [];
@@ -4243,20 +4425,68 @@ function contrastColor(hex) {
 // ── Controls ───────────────────────────────────────────────────────────────
 window.setGridCount = n => {
   G.count = n;
-  if (!GRID_SPECS[n][G.variant]) G.variant = 0;
+  normalizeGridVariant();
   document.querySelectorAll('#grid-count-picker .crop-btn').forEach(b => b.classList.toggle('active', +b.textContent === n));
-  document.getElementById('grid-variant-section').style.display = GRID_SPECS[n].length > 1 ? '' : 'none';
+  syncGridArrangement();
   onGridGeometryChange();
 };
 window.setGridVariant = v => {
   G.variant = v;
-  document.getElementById('grid-var-h').classList.toggle('active', v === 0);
-  document.getElementById('grid-var-v').classList.toggle('active', v === 1);
+  normalizeGridVariant();
+  syncGridArrangement();
   onGridGeometryChange();
 };
+window.setGridMixed = (key, val) => {
+  keepBigPhotos(() => { G.mixed[key] = val; normalizeGridVariant(); });
+  syncGridArrangement();
+  onGridGeometryChange();
+};
+
+// Flip / shape / ratio move WHERE the big slots are; the photos sitting in big
+// slots should stay big. Run the change, then re-deal: big-slot photos to the
+// new big slots, the rest to the small ones, each in their old order.
+function keepBigPhotos(change) {
+  const bigFlags = () => gridGeometry(1000).rects.map(r => !!r.big);
+  const before = bigFlags();
+  change();
+  const after = bigFlags();
+  const nBig = f => f.filter(Boolean).length;
+  if (!nBig(before) || nBig(before) !== nBig(after) || before.length !== after.length) return;
+  const r = remapBigCells(G.cells, before, after, G.selCell);
+  G.cells = r.cells; G.selCell = r.sel;
+}
+
+// Pure: re-deal cells so big-slot contents land in the new big slots.
+function remapBigCells(cells, before, after, sel) {
+  const big = [], small = [];
+  before.forEach((b, i) => (b ? big : small).push(i));
+  const out = [], moved = {};
+  after.forEach((b, i) => {
+    const from = (b ? big : small).shift();
+    out[i] = cells[from] || null;
+    moved[from] = i;
+  });
+  return { cells: out, sel: sel !== null && sel !== undefined && moved[sel] !== undefined ? moved[sel] : sel };
+}
+
+// Arrangement row + Mixed controls, rebuilt from the current count.
+function syncGridArrangement() {
+  const list = gridVariants(G.count);
+  document.getElementById('grid-variant-section').style.display = list.length > 1 ? '' : 'none';
+  document.getElementById('grid-variant-row').innerHTML = list.map(o =>
+    `<button class="crop-btn${o.v === G.variant ? ' active' : ''}" onclick="setGridVariant(${o.v})">${o.label}</button>`).join('');
+  const mixed = G.variant === GRID_MIXED;
+  document.getElementById('grid-mixed-controls').style.display = mixed ? '' : 'none';
+  if (!mixed) return;
+  document.getElementById('grid-mixed-bigs').innerHTML = mixedBigOptions(G.count).map(k =>
+    `<button class="crop-btn${k === G.mixed.bigs ? ' active' : ''}" onclick="setGridMixed('bigs',${k})">${k}</button>`).join('');
+  document.getElementById('grid-mixed-tall').classList.toggle('active', G.mixed.shape !== 'wide');
+  document.getElementById('grid-mixed-wide').classList.toggle('active', G.mixed.shape === 'wide');
+  document.getElementById('grid-mixed-flip').classList.toggle('active', !!G.mixed.flip);
+}
 window.setGridRatio = r => {
   if (!GRID_RATIOS[r]) return;
-  G.ratio = r;
+  keepBigPhotos(() => { G.ratio = r; });   // a new ratio can re-pick the mixed lattice
   syncGridRatioButtons();
   onGridGeometryChange();
 };
@@ -4384,7 +4614,9 @@ function updateCellCapPanel() {
 async function loadGridCellImage(i, file, openCropStage) {
   try {
     const bitmap = await createImageBitmap(file);
-    const prevCaption = G.cells[i] && G.cells[i].caption;   // keep caption on caption-only cells
+    const prev = G.cells[i];
+    const prevCaption = prev && prev.caption;   // keep caption on caption-only cells
+    if (prev) releaseBitmap(prev.bitmap);
     const cell = { file, bitmap, crop: { scale: 1, offsetX: 0, offsetY: 0, outW: 0, outH: 0 }, cropApplied: false, caption: prevCaption };
     G.cells[i] = cell;
     resetCropState({ bitmap, aspect: cellAspect(i), crop: cell.crop });
@@ -4405,8 +4637,14 @@ window.enterGridCellCrop = i => {
   });
 };
 
-window.clearGridCell = i => { G.cells[i] = null; renderGridAll(); renderCellList(); };
-window.clearAllGridCells = () => { G.cells = []; renderGridAll(); renderCellList(); };
+window.clearGridCell = i => {
+  if (G.cells[i]) releaseBitmap(G.cells[i].bitmap);
+  G.cells[i] = null; renderGridAll(); renderCellList();
+};
+window.clearAllGridCells = () => {
+  G.cells.forEach(c => c && releaseBitmap(c.bitmap));
+  G.cells = []; renderGridAll(); renderCellList();
+};
 window.pickGridCellImage = i => {
   const fi = document.getElementById('grid-cell-file');
   fi.dataset.cell = i;
@@ -4565,9 +4803,13 @@ function renderCellList() {
   const list = document.getElementById('grid-cell-list');
   if (!list) return;
   const n = cellCount();
+  const rects = gridGeometry(1000).rects;
+  const bigMark = G.mixed.shape === 'wide' ? '▬' : '▮';
   let html = '';
   for (let i = 0; i < n; i++) {
     const cell = G.cells[i];
+    const big = rects[i] && rects[i].big
+      ? ` <span style="color:var(--accent);" title="Big cell — takes two spots">${bigMark}</span>` : '';
     const filled = cell && cell.bitmap;
     const hasCap = cell && cell.caption && cell.caption.text.trim();
     const name = filled && cell.file ? escapeHtml(cell.file.name.length > 16 ? cell.file.name.slice(0, 16) + '…' : cell.file.name)
@@ -4575,7 +4817,7 @@ function renderCellList() {
     html += `<div class="preset-item cell-row" data-idx="${i}" ` +
         `style="cursor:pointer;${G.selCell === i ? 'border-color:var(--accent);' : ''}" onclick="selectGridCell(${i})">` +
       `<span class="cell-grip" title="Drag to reorder">⠿</span>` +
-      `<span class="preset-name">${i + 1} · ${name}${hasCap ? ' <span style="opacity:0.6;">❝</span>' : ''}</span>` +
+      `<span class="preset-name">${i + 1}${big} · ${name}${hasCap ? ' <span style="opacity:0.6;">❝</span>' : ''}</span>` +
       (filled
         ? `<button class="preset-use" onclick="event.stopPropagation();enterGridCellCrop(${i})">Crop</button><button class="preset-del" onclick="event.stopPropagation();clearGridCell(${i})">×</button>`
         : `<button class="preset-use" onclick="event.stopPropagation();pickGridCellImage(${i})">Add</button>`) +
@@ -4842,7 +5084,7 @@ function saveGridSettings() {
     localStorage.setItem('framedata-grid', JSON.stringify({
       ratio: G.ratio, count: G.count, variant: G.variant,
       gutterPct: G.gutterPct, gutterColor: G.gutterColor, caption: G.caption,
-      exportScale: G.exportScale,
+      exportScale: G.exportScale, mixed: G.mixed,
     }));
   } catch (e) { console.warn('grid save failed:', e); }
 }
@@ -4852,12 +5094,17 @@ function loadGridStorage() {
     const saved = JSON.parse(localStorage.getItem('framedata-grid') || '{}');
     if (saved.ratio && GRID_RATIOS[saved.ratio]) G.ratio = saved.ratio;
     if (saved.count && GRID_SPECS[saved.count]) G.count = saved.count;
-    if (saved.variant !== undefined && GRID_SPECS[G.count][saved.variant]) G.variant = saved.variant;
+    if (Number.isInteger(saved.variant)) G.variant = saved.variant;
+    const m = saved.mixed || {};
+    if (Number.isInteger(m.bigs)) G.mixed.bigs = m.bigs;
+    if (m.shape === 'tall' || m.shape === 'wide') G.mixed.shape = m.shape;
+    G.mixed.flip = !!m.flip;
     if (saved.gutterPct !== undefined) G.gutterPct = saved.gutterPct;
     if (saved.gutterColor) G.gutterColor = saved.gutterColor;
     if (saved.exportScale === 1 || saved.exportScale === 0.5) G.exportScale = saved.exportScale;
     if (saved.caption) G.caption = Object.assign(G.caption, saved.caption);
   } catch (e) { console.warn('loadGridStorage error:', e); }
+  normalizeGridVariant();   // a stale or hand-edited variant falls back cleanly
 }
 
 function initGridMode() {
@@ -4865,9 +5112,7 @@ function initGridMode() {
   const picker = document.getElementById('grid-count-picker');
   picker.innerHTML = Array.from({ length: 12 }, (_, k) =>
     `<button class="crop-btn${k + 1 === G.count ? ' active' : ''}" onclick="setGridCount(${k + 1})">${k + 1}</button>`).join('');
-  document.getElementById('grid-variant-section').style.display = GRID_SPECS[G.count].length > 1 ? '' : 'none';
-  document.getElementById('grid-var-h').classList.toggle('active', G.variant === 0);
-  document.getElementById('grid-var-v').classList.toggle('active', G.variant === 1);
+  syncGridArrangement();
   syncGridRatioButtons();
   document.getElementById('grid-gutter').value = G.gutterPct;
   document.getElementById('grid-gutter-val').textContent = G.gutterPct + '%';
@@ -4875,8 +5120,7 @@ function initGridMode() {
   syncGridScaleButtons();
   document.getElementById('grid-cap-on').checked = G.caption.enabled;
   document.getElementById('grid-cap-text').value = G.caption.text;
-  document.getElementById('grid-cap-family').innerHTML = allFonts().map(o =>
-    `<option value="${escapeHtml(o.f)}"${o.f === G.caption.family ? ' selected' : ''}>${escapeHtml(o.f)}</option>`).join('');
+  populateFontSelect();      // includes the caption-band font list
   document.getElementById('grid-cap-size').value = G.caption.sizePct;
   document.getElementById('grid-cap-size-val').textContent = G.caption.sizePct + '%';
   document.getElementById('grid-cap-height').value = G.caption.heightPct;

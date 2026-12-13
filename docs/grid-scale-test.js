@@ -15,9 +15,10 @@ function extract(name) {
   return html.slice(start, end);
 }
 
-const src = ['gridSpec', 'gridGeometry', 'gridExportWidth', 'gridExportWidthScaled'].map(extract).join('\n\n');
+const src = ['gridSpec', 'mixedLayout', 'activeMixed', 'gridGeometry', 'gridExportWidth',
+             'gridExportWidthScaled'].map(extract).join('\n\n');
 const make = new Function('G', 'GRID_SPECS', 'ratioHF',
-  `${src}\nreturn { gridGeometry, gridExportWidth, gridExportWidthScaled };`);
+  `const GRID_MIXED = 2, GRID_MAX_SIDE = 4;\n${src}\nreturn { gridGeometry, gridExportWidth, gridExportWidthScaled };`);
 
 let pass = 0, fail = 0;
 function eq(label, got, want) {
