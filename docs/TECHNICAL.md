@@ -377,30 +377,26 @@ JPEG quality is fixed at **0.93**; PNG is lossless.
 
 ## 10. Known quirks & cleanup candidates
 
-Documented here so future work doesn't rediscover them:
+> This document still describes the v1 (EXIF-only) app; Layout and Grid modes
+> are covered by the README and the code comments. Updated 2026-12-13 (M12).
 
-1. **Window-listener accumulation** in `bindCropEvents()` (§5) — functional
-   but leaky.
-2. **Dual source of truth**: show/hide checkboxes and divider opacity are read
-   from the DOM at render/save time instead of `S`. New code should pick one
-   convention (preferably `S`) and migrate.
-3. `loadFromStorage()` restores the active crop-ratio button by matching
-   `b.dataset.ratio` — but the buttons define no `data-ratio` attribute, so it
-   silently relies on the `textContent.includes(...)` fallbacks.
-4. `TI` font size and the `ICON_FONT` Material-Symbols constant in
-   `renderOverlay` are computed/declared but unused.
-5. `assets/` icons and the Instrument Serif font are loaded/kept but unused at
-   runtime.
-6. Lighting-notes **text** isn't persisted (deliberate or not — worth deciding
-   before adding more text fields).
-7. `preset-name` HTML is built with template-string interpolation of preset
-   text into `title="..."` — a preset containing `"` can break the attribute
-   markup. Purely self-inflicted (local data), but worth sanitizing if
-   settings import ever lands.
-8. Branding drift: UI says "Photo Overlay — EXIF", storage keys and settings
+Resolved in M12: crop-listener accumulation, the DOM-vs-`S` dual source of
+truth for the show/hide toggles and divider opacity, missing `data-ratio`
+attributes, unused `TI` / `ICON_FONT` / Material Symbols / Instrument Serif
+loads, and unescaped preset markup.
+
+Still open:
+
+1. Lighting-notes **text** isn't persisted (only presets are).
+2. Branding drift: UI says "Photo Overlay — EXIF", storage keys and settings
    exports say "framedata".
-
----
+3. Blur is in output pixels, so the same value looks weaker on larger files
+   (shadows scale with width; blur doesn't). Changing it alters existing looks.
+4. Settings export (`.json` / `.md`) covers EXIF mode only.
+5. Templates don't carry custom-font specs; an imported template whose font
+   isn't in the collection falls back to Helvetica.
+6. Layout blocks, the image collection and templates share one localStorage
+   quota (saves now warn once when it is full).
 
 ## 11. Extension points (for upcoming feature work)
 

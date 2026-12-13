@@ -24,14 +24,14 @@ A freeform block editor for magazine tearsheets, posters, and polaroid-style com
 - **Margins & snapping**: an adjustable margin box (negative allowed) clamps dragging; blocks snap to margins and center lines while moving *and* resizing (hold Alt to bypass)
 - **Typography**: 27 curated Google Fonts plus a custom font collection — add any Google-hosted family by name or URL; weights auto-detected. Size, weight, align, line height, letter spacing, color, drop shadow
 - **Image blocks**: CSS filters (invert / grayscale / brightness / contrast) and an alpha-preserving **color tint** for recoloring transparent logos; a persistent image collection for reusable marks
-- **Border / matte**: per-edge widths with per-edge inset (masks the image) or outside (expands the canvas) modes — or **bake the border into the image before cropping** so the finished composition keeps its aspect ratio (the polaroid-chin effect)
+- **Border / matte**: per-edge widths up to 40% of the canvas width, each edge **IN** (paints over the photo's edge) or **OUT** (reserves a strip and shrinks the photo to fit) — the export always keeps the selected aspect ratio, which is how a polaroid chin works. Edges can be linked to move together
 - WYSIWYG guarantee: the on-screen preview and the exported canvas share one wrap/measure function — line breaks cannot diverge
 
 ### Grid
 A multi-image grid composer (contact sheets, nine-ups, diptychs).
 
 - 1–12 cells with sensible arrangements (vertical/horizontal variants for 2–3)
-- Overall ratio 1:1 or 4:5; gutter width and gutter/background color
+- Overall ratio 1:1, 4:5 or 9:16; gutter width and gutter/background color
 - **Per-cell images with per-cell crop** — click a cell to select it, then re-crop, replace, or clear from the contextual action row; drop multiple files to fill empty cells in order
 - **Per-cell captions**: anchored to any corner, edge-center, or center, with edge offset, font, size, color, opacity, and optional drop shadow — plus a global caption band below the grid
 - Export size is driven by the weakest cell's native resolution (clamped 1600–4096 px wide) so no source is upscaled
