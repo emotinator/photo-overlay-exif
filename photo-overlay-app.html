@@ -907,9 +907,24 @@
         </div>
         <div class="section" id="grid-variant-section" style="display:none;">
           <div class="section-label">Arrangement</div>
-          <div class="crop-toggle">
-            <button class="crop-btn active" id="grid-var-h" onclick="setGridVariant(0)">Horizontal</button>
-            <button class="crop-btn" id="grid-var-v" onclick="setGridVariant(1)">Vertical</button>
+          <div class="crop-toggle" id="grid-variant-row"></div>
+          <div id="grid-mixed-controls" style="display:none;margin-top:14px;">
+            <div class="field-label">Big images</div>
+            <div class="crop-toggle" id="grid-mixed-bigs"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <div style="flex:2;">
+                <div class="field-label">Big shape</div>
+                <div class="crop-toggle">
+                  <button class="crop-btn" id="grid-mixed-tall" onclick="setGridMixed('shape','tall')">Tall</button>
+                  <button class="crop-btn" id="grid-mixed-wide" onclick="setGridMixed('shape','wide')">Wide</button>
+                </div>
+              </div>
+              <div style="flex:1;">
+                <div class="field-label">Side</div>
+                <button class="crop-btn" id="grid-mixed-flip" style="width:100%;" onclick="setGridMixed('flip',!G.mixed.flip)" title="Mirror the layout">⇄ Flip</button>
+              </div>
+            </div>
+            <div class="drop-text" style="text-align:left;font-size:12px;margin-top:10px;">Drag a photo onto a big cell with its ⠿ grip to make it one of the big images.</div>
           </div>
         </div>
         <div class="section">
@@ -4253,6 +4268,8 @@ const G = {
   cells: [],       // sparse, index-aligned: { file, bitmap, crop, cropApplied, caption } — not persisted
   selCell: null,   // Cells-tab selection for per-cell caption editing
   caption: { enabled: false, text: '', family: 'Helvetica Neue', sizePct: 2.2, align: 'center', heightPct: 10 },
+  // Mixed arrangement: how many cells take two spots, their shape, and side
+  mixed: { bigs: 1, shape: 'tall', flip: false },
 };
 
 // Per-cell caption: anchored to a corner / edge-center / center of its cell,
@@ -4265,7 +4282,84 @@ S.grid = G;
 const GV = { W: 0, H: 0, capH: 0 };   // display metrics
 
 function gridSpec() { return GRID_SPECS[G.count][G.variant] || GRID_SPECS[G.count][0]; }
-function cellCount() { return gridSpec().reduce((a, b) => a + b, 0); }
+function cellCount() {
+  const mx = activeMixed();
+  return mx ? mx.cells.length : gridSpec().reduce((a, b) => a + b, 0);
+}
+
+// ── Mixed arrangement ──────────────────────────────────────────────────────
+// A C×R lattice (each side ≤ GRID_MAX_SIDE) where k "big" cells span two
+// spots. Tall bigs span two rows: rows pair into bands, a big fills a whole
+// column of its band and small cells stack two per column. That always tiles
+// when n + k = C·R with R even and n − k even. Bigs spread evenly over the
+// bands, bands alternate sides, flip mirrors; wide is the same transposed.
+// Among lattices that fit, the one with the squarest small cells on this
+// canvas (hf = height / width) wins. Returns null when n/k can't tile.
+const GRID_MIXED = 2;          // G.variant value for Mixed
+const GRID_MAX_SIDE = 4;
+function mixedLayout(n, k, shape, flip, hf) {
+  if (!(k >= 1 && k < n && (n - k) % 2 === 0)) return null;
+  const wide = shape === 'wide';
+  const hfT = wide ? 1 / hf : hf;              // solve tall in the transposed frame
+  let best = null;
+  for (let R = 2; R <= GRID_MAX_SIDE; R += 2) {
+    if ((n + k) % R) continue;
+    const C = (n + k) / R;
+    if (C > GRID_MAX_SIDE || k > C * (R / 2)) continue;
+    const score = Math.abs(Math.log(R / (C * hfT)));   // 0 = square small cells
+    if (!best || score < best.score - 1e-9) best = { C, R, score };
+  }
+  if (!best) return null;
+  const { C, R } = best, bands = R / 2;
+  let cells = [], left = k;
+  for (let b = 0; b < bands; b++) {
+    const kb = Math.ceil(left / (bands - b));
+    left -= kb;
+    const fromRight = (b % 2 === 1) !== !!flip;
+    for (let c = 0; c < C; c++) {
+      const col = fromRight ? C - 1 - c : c;
+      if (c < kb) cells.push({ col, row: 2 * b, cs: 1, rs: 2, big: true });
+      else cells.push({ col, row: 2 * b, cs: 1, rs: 1 }, { col, row: 2 * b + 1, cs: 1, rs: 1 });
+    }
+  }
+  let cols = C, rows = R;
+  if (wide) {
+    cells = cells.map(c => ({ col: c.row, row: c.col, cs: c.rs, rs: c.cs, big: c.big }));
+    cols = R; rows = C;
+  }
+  cells.sort((a, b) => a.row - b.row || a.col - b.col);   // reading order
+  return { C: cols, R: rows, cells };
+}
+
+// Big-image counts that tile for n images (shape-independent by symmetry).
+function mixedBigOptions(n) {
+  const out = [];
+  for (let k = 1; k < n; k++) if (mixedLayout(n, k, 'tall', false, 1)) out.push(k);
+  return out;
+}
+
+function activeMixed() {
+  if (G.variant !== GRID_MIXED) return null;
+  return mixedLayout(G.count, G.mixed.bigs, G.mixed.shape, G.mixed.flip, ratioHF());
+}
+
+// Arrangement buttons offered for a count.
+function gridVariants(n) {
+  const list = GRID_SPECS[n].length > 1
+    ? [{ v: 0, label: 'Horizontal' }, { v: 1, label: 'Vertical' }]
+    : [{ v: 0, label: 'Standard' }];
+  if (mixedBigOptions(n).length) list.push({ v: GRID_MIXED, label: 'Mixed' });
+  return list;
+}
+
+// Pull variant / bigs back to something valid for the current count.
+function normalizeGridVariant() {
+  if (!gridVariants(G.count).some(o => o.v === G.variant)) G.variant = 0;
+  if (G.variant === GRID_MIXED) {
+    const opts = mixedBigOptions(G.count);
+    if (!opts.includes(G.mixed.bigs)) G.mixed.bigs = opts[0];
+  }
+}
 
 // Cell rects for a grid of width W: equal-height rows, equal-width cells per
 // row, one gutter width between cells and as the outer frame.
@@ -4273,6 +4367,17 @@ function gridGeometry(W) {
   const spec = gridSpec();
   const H = W * ratioHF();
   const g = G.gutterPct / 100 * W;
+  const mx = activeMixed();
+  if (mx) {
+    // Spanning cells absorb the gutters they cover, so edges stay aligned
+    const u = (W - (mx.C + 1) * g) / mx.C, v = (H - (mx.R + 1) * g) / mx.R;
+    const rects = mx.cells.map((c, i) => ({
+      i, big: !!c.big,
+      x: g + c.col * (u + g), y: g + c.row * (v + g),
+      w: c.cs * u + (c.cs - 1) * g, h: c.rs * v + (c.rs - 1) * g,
+    }));
+    return { rects, H, g };
+  }
   const R = spec.length;
   const cellH = (H - (R + 1) * g) / R;
   const rects = [];
@@ -4320,20 +4425,68 @@ function contrastColor(hex) {
 // ── Controls ───────────────────────────────────────────────────────────────
 window.setGridCount = n => {
   G.count = n;
-  if (!GRID_SPECS[n][G.variant]) G.variant = 0;
+  normalizeGridVariant();
   document.querySelectorAll('#grid-count-picker .crop-btn').forEach(b => b.classList.toggle('active', +b.textContent === n));
-  document.getElementById('grid-variant-section').style.display = GRID_SPECS[n].length > 1 ? '' : 'none';
+  syncGridArrangement();
   onGridGeometryChange();
 };
 window.setGridVariant = v => {
   G.variant = v;
-  document.getElementById('grid-var-h').classList.toggle('active', v === 0);
-  document.getElementById('grid-var-v').classList.toggle('active', v === 1);
+  normalizeGridVariant();
+  syncGridArrangement();
   onGridGeometryChange();
 };
+window.setGridMixed = (key, val) => {
+  keepBigPhotos(() => { G.mixed[key] = val; normalizeGridVariant(); });
+  syncGridArrangement();
+  onGridGeometryChange();
+};
+
+// Flip / shape / ratio move WHERE the big slots are; the photos sitting in big
+// slots should stay big. Run the change, then re-deal: big-slot photos to the
+// new big slots, the rest to the small ones, each in their old order.
+function keepBigPhotos(change) {
+  const bigFlags = () => gridGeometry(1000).rects.map(r => !!r.big);
+  const before = bigFlags();
+  change();
+  const after = bigFlags();
+  const nBig = f => f.filter(Boolean).length;
+  if (!nBig(before) || nBig(before) !== nBig(after) || before.length !== after.length) return;
+  const r = remapBigCells(G.cells, before, after, G.selCell);
+  G.cells = r.cells; G.selCell = r.sel;
+}
+
+// Pure: re-deal cells so big-slot contents land in the new big slots.
+function remapBigCells(cells, before, after, sel) {
+  const big = [], small = [];
+  before.forEach((b, i) => (b ? big : small).push(i));
+  const out = [], moved = {};
+  after.forEach((b, i) => {
+    const from = (b ? big : small).shift();
+    out[i] = cells[from] || null;
+    moved[from] = i;
+  });
+  return { cells: out, sel: sel !== null && sel !== undefined && moved[sel] !== undefined ? moved[sel] : sel };
+}
+
+// Arrangement row + Mixed controls, rebuilt from the current count.
+function syncGridArrangement() {
+  const list = gridVariants(G.count);
+  document.getElementById('grid-variant-section').style.display = list.length > 1 ? '' : 'none';
+  document.getElementById('grid-variant-row').innerHTML = list.map(o =>
+    `<button class="crop-btn${o.v === G.variant ? ' active' : ''}" onclick="setGridVariant(${o.v})">${o.label}</button>`).join('');
+  const mixed = G.variant === GRID_MIXED;
+  document.getElementById('grid-mixed-controls').style.display = mixed ? '' : 'none';
+  if (!mixed) return;
+  document.getElementById('grid-mixed-bigs').innerHTML = mixedBigOptions(G.count).map(k =>
+    `<button class="crop-btn${k === G.mixed.bigs ? ' active' : ''}" onclick="setGridMixed('bigs',${k})">${k}</button>`).join('');
+  document.getElementById('grid-mixed-tall').classList.toggle('active', G.mixed.shape !== 'wide');
+  document.getElementById('grid-mixed-wide').classList.toggle('active', G.mixed.shape === 'wide');
+  document.getElementById('grid-mixed-flip').classList.toggle('active', !!G.mixed.flip);
+}
 window.setGridRatio = r => {
   if (!GRID_RATIOS[r]) return;
-  G.ratio = r;
+  keepBigPhotos(() => { G.ratio = r; });   // a new ratio can re-pick the mixed lattice
   syncGridRatioButtons();
   onGridGeometryChange();
 };
@@ -4650,9 +4803,13 @@ function renderCellList() {
   const list = document.getElementById('grid-cell-list');
   if (!list) return;
   const n = cellCount();
+  const rects = gridGeometry(1000).rects;
+  const bigMark = G.mixed.shape === 'wide' ? '▬' : '▮';
   let html = '';
   for (let i = 0; i < n; i++) {
     const cell = G.cells[i];
+    const big = rects[i] && rects[i].big
+      ? ` <span style="color:var(--accent);" title="Big cell — takes two spots">${bigMark}</span>` : '';
     const filled = cell && cell.bitmap;
     const hasCap = cell && cell.caption && cell.caption.text.trim();
     const name = filled && cell.file ? escapeHtml(cell.file.name.length > 16 ? cell.file.name.slice(0, 16) + '…' : cell.file.name)
@@ -4660,7 +4817,7 @@ function renderCellList() {
     html += `<div class="preset-item cell-row" data-idx="${i}" ` +
         `style="cursor:pointer;${G.selCell === i ? 'border-color:var(--accent);' : ''}" onclick="selectGridCell(${i})">` +
       `<span class="cell-grip" title="Drag to reorder">⠿</span>` +
-      `<span class="preset-name">${i + 1} · ${name}${hasCap ? ' <span style="opacity:0.6;">❝</span>' : ''}</span>` +
+      `<span class="preset-name">${i + 1}${big} · ${name}${hasCap ? ' <span style="opacity:0.6;">❝</span>' : ''}</span>` +
       (filled
         ? `<button class="preset-use" onclick="event.stopPropagation();enterGridCellCrop(${i})">Crop</button><button class="preset-del" onclick="event.stopPropagation();clearGridCell(${i})">×</button>`
         : `<button class="preset-use" onclick="event.stopPropagation();pickGridCellImage(${i})">Add</button>`) +
@@ -4927,7 +5084,7 @@ function saveGridSettings() {
     localStorage.setItem('framedata-grid', JSON.stringify({
       ratio: G.ratio, count: G.count, variant: G.variant,
       gutterPct: G.gutterPct, gutterColor: G.gutterColor, caption: G.caption,
-      exportScale: G.exportScale,
+      exportScale: G.exportScale, mixed: G.mixed,
     }));
   } catch (e) { console.warn('grid save failed:', e); }
 }
@@ -4937,12 +5094,17 @@ function loadGridStorage() {
     const saved = JSON.parse(localStorage.getItem('framedata-grid') || '{}');
     if (saved.ratio && GRID_RATIOS[saved.ratio]) G.ratio = saved.ratio;
     if (saved.count && GRID_SPECS[saved.count]) G.count = saved.count;
-    if (saved.variant !== undefined && GRID_SPECS[G.count][saved.variant]) G.variant = saved.variant;
+    if (Number.isInteger(saved.variant)) G.variant = saved.variant;
+    const m = saved.mixed || {};
+    if (Number.isInteger(m.bigs)) G.mixed.bigs = m.bigs;
+    if (m.shape === 'tall' || m.shape === 'wide') G.mixed.shape = m.shape;
+    G.mixed.flip = !!m.flip;
     if (saved.gutterPct !== undefined) G.gutterPct = saved.gutterPct;
     if (saved.gutterColor) G.gutterColor = saved.gutterColor;
     if (saved.exportScale === 1 || saved.exportScale === 0.5) G.exportScale = saved.exportScale;
     if (saved.caption) G.caption = Object.assign(G.caption, saved.caption);
   } catch (e) { console.warn('loadGridStorage error:', e); }
+  normalizeGridVariant();   // a stale or hand-edited variant falls back cleanly
 }
 
 function initGridMode() {
@@ -4950,9 +5112,7 @@ function initGridMode() {
   const picker = document.getElementById('grid-count-picker');
   picker.innerHTML = Array.from({ length: 12 }, (_, k) =>
     `<button class="crop-btn${k + 1 === G.count ? ' active' : ''}" onclick="setGridCount(${k + 1})">${k + 1}</button>`).join('');
-  document.getElementById('grid-variant-section').style.display = GRID_SPECS[G.count].length > 1 ? '' : 'none';
-  document.getElementById('grid-var-h').classList.toggle('active', G.variant === 0);
-  document.getElementById('grid-var-v').classList.toggle('active', G.variant === 1);
+  syncGridArrangement();
   syncGridRatioButtons();
   document.getElementById('grid-gutter').value = G.gutterPct;
   document.getElementById('grid-gutter-val').textContent = G.gutterPct + '%';

@@ -31,6 +31,7 @@ A freeform block editor for magazine tearsheets, posters, and polaroid-style com
 A multi-image grid composer (contact sheets, nine-ups, diptychs).
 
 - 1–12 cells with sensible arrangements (vertical/horizontal variants for 2–3)
+- **Mixed arrangement** (3–12 cells): choose how many photos take two spots, tall or wide, and flip the side — only combinations that tile cleanly are offered. Drag a photo onto a big cell to make it one of the big ones; flipping keeps the same photos big
 - Overall ratio 1:1, 4:5 or 9:16; gutter width and gutter/background color
 - **Per-cell images with per-cell crop** — click a cell to select it, then re-crop, replace, or clear from the contextual action row; drop multiple files to fill empty cells in order
 - **Per-cell captions**: anchored to any corner, edge-center, or center, with edge offset, font, size, color, opacity, and optional drop shadow — plus a global caption band below the grid
